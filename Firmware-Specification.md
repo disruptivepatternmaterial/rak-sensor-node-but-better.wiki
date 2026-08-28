@@ -1,0 +1,283 @@
+<!-- wiki-sync: source=docs/FIRMWARE_SPEC.md commit=e8002d921632bdde1937517facb8d7c03a87e7ec -->
+> **Generated page — do not edit here.** The source of truth is [`docs/FIRMWARE_SPEC.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/FIRMWARE_SPEC.md) in the repo, at commit `e8002d9`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+
+# Firmware spec — WisBlock RK900 + RAK9154 node
+
+🚧 **NOT YET DEPLOYED.** No shipping firmware in this repo yet. Behavior below is the contract to implement against.
+
+Cross-links (sibling repos on this machine / org):
+
+- Hardware: [`HARDWARE.md`](Hardware)
+- Plan: [`../plans/P0_HARDENED_NODE.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/plans/P0_HARDENED_NODE.md)
+- Libraries / examples: [`LIBRARIES.md`](Libraries)
+- Field RAK2560 settings + Modbus maps: `forest-weather-machines/LoRaWAN/docs/RAK2560_weather_station_settings.md`
+- RAK9154 bench reverse-engineering: `forest-weather-machines/rak-4-5-wire/`
+
+## 1. Product identity
+
+| Item | Value |
+|---|---|
+| Role | LoRaWAN Class A end node, US915 |
+| Replaces | RAK2560 Sensor Hub electronics/firmware path |
+| Keeps | RAK9154, RK900-09, site SP11 cabling where possible |
+| MCU | RAK4631 (nRF52840 + SX1262), Arduino BSP preferred for P0 |
+| Base | RAK19007 |
+| RS-485 | RAK5802 in IO slot |
+
+## 2. Sensors
+
+### 2.1 RK900-09 (weather)
+
+| Param | Value | Source |
+|---|---|---|
+| Interface | Modbus-RTU over RAK5802 | Field + RAK Weather Station Solution Manual |
+| Baud | **9600** 8N1 — this unit | [ADR-0006](ADR-ADR-0006-RK900-Baud-and-Register-Map), bench-measured 2026-08-03 |
+| Slave | **0x01** | Same |
+| FC | 0x03 Read Holding | Same |
+
+**On the baud.** The datasheet and the sibling fleet run 4800 — [CITE(datasheet): RK900-09 register map / RAK Weather Station Solution Manual](Citations) — but the unit on this node answers only at 9600, which is where `src/sensors/rk900.cpp` is set. 4800 may be reinstated later for fleet consistency; until then the spec records what the hardware does, not what the sheet says. [CITE(bench): full 5-register read at 9600, `998dc26`](Evidence)
+
+| Reg | Name | Type | Scale | Unit |
+|---|---|---|---|---|
+| 0x0000 | Wind speed | U16 | ×0.01 | m/s |
+| 0x0001 | Wind direction | U16 | ×1 | ° raw (site offset applied in **decoder**, not here, unless downlink sets offset) |
+| 0x0002 | Temperature | S16 | ×0.1 | °C |
+| 0x0003 | Humidity | U16 | ×0.1 | %RH |
+| 0x0004 | Pressure | U16 | ×0.1 | hPa |
+
+**Null policy:** missing Modbus → omit field / encode null sentinel per payload schema. Never invent `0`. Wind direction may be null when wind speed is 0 (match existing decoder policy).
+
+A CRC-valid reply is not by itself a measurement. A span in which **all five registers read
+`0`** is refused whole (`ModbusResult::Unsampled`) and contributes no fields, and a **`0`
+pressure register** is omitted on its own even when the rest of the span is plausible — `0.0`
+hPa is a vacuum, not weather. Genuine zeros survive: `0` m/s is calm, `0`° is due north, and
+`0.0` °C is an ordinary winter temperature, all of which pass as long as one other register is
+non-zero. This mirrors the battery path, which has refused the pack's all-zero record template
+since `b6bbf31` (`src/sensors/battery_frame.cpp`, `BatteryResult::Unsampled`).
+
+**Total-silence policy (proof of life).** When *neither* sensor yields a single field, the node
+still transmits a zero-length uplink — immediately on the first such cycle, then every 8th
+consecutive silent cycle. This is deliberate and is not a data uplink: it distinguishes a
+node whose sensors have failed from a node that is gone, a flat pack, or a dead gateway, all
+of which otherwise present identically as silence. It is also the only way to stay
+commandable, since Class A permits a downlink only in the window following an uplink. The
+counter resets as soon as any field is read. Implemented in `src/main.cpp`
+(`kQuietCyclesPerHeartbeat`).
+
+**Timeouts:** per-transaction max wait ≤ 1000 ms; max retries 2; then mark sensor fail and continue cycle.
+
+### 2.2 RAK9154 (battery) — implemented path
+
+**Implemented: 5-pin Sensor Hub Load one-wire** (TXD+RXD bridged, 9600 half-duplex, IPSO TLV),
+chosen in [ADR-0004](ADR-ADR-0004-BMS-One-Wire-Path) and working on hardware since
+2026-08-05. This is the socket to go to when battery reads fail.
+[CITE(prior-art): Meshtastic `RAK9154Sensor`, `beegee-tokyo/RAK-OneWireSerial`, `forest-weather-machines/rak-4-5-wire/firmware/nanoc6-onewire-poll`](Citations)
+[CITE(bench): pack latches pid `0x01` and reports 12.23 V / 98 % / 23.0 °C, `1a203d3`](Evidence)
+
+**Not used — held in reserve:** 4-pin **Gateway Load** SP11/P4 Modbus (same map as field Hub /
+`rak-4-5-wire`). Raw Modbus at slave `0x6E` over the one-wire line was proven dead (0 bytes every
+cycle; the adapter does not bridge it) and that path was removed in `b6bbf31`. The register map
+below is retained only so a future 4-pin harness does not have to rediscover it.
+
+| Param | Value |
+|---|---|
+| Baud | **9600** 8N1 |
+| Slave | **0x6E** (110) |
+| FC | 0x03 |
+| Span | one read `0x6000` length 21; unpack V/I/SoC/T |
+
+| Reg | Field | Scale |
+|---|---|---|
+| 0x6000 | Pack V | ×0.01 V |
+| 0x6001 | Current | ×0.01 A (signed; **positive = charging**, negative = discharging — [ADR-0002](ADR-ADR-0002-Payload-Contract-Conflicts), decided 2026-08-13) |
+| 0x6002 | SoC | ×1 % |
+| 0x6009 | Batt T | ×1 °C |
+
+**Recovery when the pack stops answering its latched id.** The expensive half of the ladder (the
+5 s announcement window, the 20 s push listen) is paid for while the failure is new and then
+rate-limited, and the vendor protocol's `BOOT` — which is a *reboot* verb, not a re-latch verb —
+is sent at most once per failure episode: only after three consecutive cycles with no reading of
+any kind, re-armed by the next genuine reading rather than by an MCU reset, and never twice
+inside 96 cycles (24 h at 900 s). A pack that is answering is never rebooted, and a single missed
+probe is not treated as silence. Both thresholds are chosen engineering margins sourced to bench
+observation, not specified values.
+[CITE(bench): one transient probe miss in 20 live cycles, `65f8615`](Evidence)
+[CITE(policy): never let the pack reach a state it cannot recover from by itself](Power-Budget)
+
+**Power:** P+/P− from 4-pin or 5-pin → **12 V→5 V buck** → WisBlock 5 V. Never feed P+ to `BAT`.
+
+**Bus conflict note — HISTORICAL, resolved.** An earlier draft proposed sharing one RAK5802
+between the RK900 and the BMS by switching baud between polls. [ADR-0004](ADR-ADR-0004-BMS-One-Wire-Path)
+rejected it: the RAK5802 is dedicated to the RK900, and the BMS talks one-wire on its own line.
+Two buses, no baud switching, one fewer failure mode. Recorded here only so the option is not
+re-proposed as though it were still open.
+
+## 3. LoRaWAN
+
+| Param | Value |
+|---|---|
+| Region | US915 |
+| Activation | OTAA |
+| Class | **A** only |
+| ADR | ON |
+| Confirmed uplink | OFF default |
+| Join | backoff; never tight-loop join forever |
+| Credentials | not in git (`secrets.h` / `secrets.example.h`) |
+
+TTN app: reuse `my-app-tobi` unless ingest requires a new app (decision in plan open items).
+
+## 4. Cadence & downlink
+
+| Item | Value |
+|---|---|
+| Default interval | **3600 s** |
+| Allowed | **900–86400 s** inclusive |
+| Downlink port | **fPort 10**. A fixed port so traffic on any other port cannot be mistaken for a configuration change |
+| Downlink format | `opcode` uint8, then arguments |
+| `0x01` set interval | followed by `interval_s` uint32 BE — 5 bytes total |
+| `0x03` request status | no arguments — 1 byte. Answered by shortening the wait so the next scheduled uplink arrives promptly, rather than transmitting a second time |
+| Apply | next wake after RX; persist to flash |
+| Invalid downlink | ignore; keep previous |
+
+**The minimum is 900 s, and it is an airtime limit, not a power one.** The energy a cycle
+costs is irrelevant at any interval in this range, so the fair-use allowance of roughly 30
+seconds of transmit time per device per day is the only thing that sets the floor
+[CIT-TTN-FUP].
+
+The history matters, because the floor has moved twice. It was originally 300 s. That is
+288 uplinks a day, and one 11-byte uplink at the slowest US915 rate takes about 370 ms —
+roughly 107 seconds of airtime, over three times the allowance. It was raised to 1800 s,
+which is under 18 seconds even at the slowest rate. It is now **900 s**, to give the
+operator 15-minute reporting.
+
+900 s is 96 uplinks a day. The airtime that costs depends entirely on the data rate the
+network has settled the node at:
+
+| Data rate | Spreading factor | ~Airtime per uplink (11–15 B) | 96 uplinks/day | Against the 30 s allowance |
+|---|---|---|---|---|
+| DR0 | SF10BW125 | ~370 ms | ~36 s | **over** |
+| DR3 | SF7BW125 | ~60 ms | ~6 s | comfortably under |
+
+So **900 s is fair-use compliant at DR3 or better and marginal at DR0.** This is a
+coverage-dependent condition rather than a fixed guarantee, and recording it that way is
+the point — the earlier 1800 s floor held at every rate, and 900 s does not.
+
+Adaptive data rate is enabled with an initial `DR_3` (`src/radio.cpp`), so a node with
+usable gateway coverage settles high enough for 900 s to be legal, while a node at the edge
+of coverage stays near DR0 and does not. The operator accepts that trade for 15-minute
+reporting; if a deployed node is observed sitting at DR0, the interval is the thing to
+raise. Data rate to spreading factor mapping is per [CIT-LORA-RP002].
+
+### Bench cadence (`FEATURE_BENCH_INTERVAL`) — never in the field image
+
+Bring-up needs a reading about once a minute; a half-hour field interval makes a wiring
+change take half an hour to confirm. `FEATURE_BENCH_INTERVAL` lowers both the floor and the
+default to **60 s**. It is defined only by the `stage1` and `stage2` environments in
+`platformio.ini` and is `0` everywhere else, including `[env:rak4631]`.
+
+| Property | Field image | Bench build |
+|---|---|---|
+| Minimum interval | 900 s | 60 s |
+| Default interval | 3600 s | 60 s |
+| Maximum interval | 86400 s | 86400 s |
+| Stored interval honored | yes | **no** — forced to 60 s, and never written back |
+| `FEATURE_RADIO` | 1 | **must be 0** |
+
+Three properties make this safe rather than merely documented:
+
+- **`src/config.h` fails the build** when `FEATURE_BENCH_INTERVAL` and `FEATURE_RADIO` are
+  both set. A 60 s cadence is roughly 1440 uplinks a day; at the slowest US915 rate that is
+  well over an hour of airtime against an allowance of about 30 s [CIT-TTN-FUP]. There is no
+  legitimate build combining the two on the shared network, so the number that can be
+  produced is zero rather than one guarded at run time. Private-network bench testing with
+  the radio is tracked separately — the fair-use limits do not apply there [CIT-TTN-FUP].
+- **It is compile-time only.** No downlink and no stored setting can reach a 60 s cadence,
+  so a node already in the woods cannot be talked into one. `set_interval_seconds()` still
+  refuses anything outside the bounds compiled into the running image.
+- **The stored interval is ignored on a bench build** and the bench value is never
+  persisted. Every field interval (900–86400 s) falls inside the bench build's widened
+  range, so loading flash would quietly restore a half-hour cadence and read as the setting
+  having been ignored.
+
+With sleep compiled out the between-cycle wait is capped so bring-up is not spent watching
+a blank screen; that cap rises to the bench interval on a bench build, or it would override
+the cadence it is supposed to serve.
+
+The leading opcode replaces an earlier plan for a bare 4-byte interval. A bare integer has
+no room to express any other request, so adding one later would have meant guessing at a
+message's meaning from its length — and a node already in the woods cannot be taught the
+new rule. An unrecognized opcode is ignored, so a command added later reaches an older node
+harmlessly instead of being misread.
+
+## 5. Wake cycle (single iteration)
+
+1. Pet WDT  
+2. Power/enable RS-485 as needed  
+3. Poll RK900 (timeouts)  
+4. Poll BMS (timeouts)  
+5. Build uplink; TX Class A; handle RX1/RX2 for downlink  
+6. Persist any new interval  
+7. USB detach / radio sleep / MCU sleep until next interval  
+
+Step 7 detaches the USB device with `TinyUSBDevice.detach()` and re-attaches on wake. It must **not** clear `NRF_USBD->ENABLE` and must **not** call `Serial.end()`. Neither is reversible from application code: the core re-runs the USBD enable sequence only from its VBUS power-event handler, and `Serial.end()` clears the configuration descriptor with no re-enumeration to reconcile the host's view. Either one leaves the console dead for the rest of the boot while the application keeps running and transmitting — indistinguishable from a hung node from the bench, and the reason hardware verification was blocked repeatedly ([CITE(prior-art): Adafruit TinyUSB detach/attach](https://github.com/adafruit/Adafruit_TinyUSB_Arduino), [CITE(datasheet): nRF52840 USBD](https://docs.nordicsemi.com/bundle/ps_nrf52840/page/usbd.html)).
+
+**The console ships in the field image**, and omitting `Serial.begin()` would save nothing. `env:rak4631` builds `FEATURE_CONSOLE=1`; `env:soak` is byte-identical to it and deliberately carries no build difference, so a soak is evidence about the shipped image without an argument that one differing flag was harmless.
+
+The reason is that **the USB device task exists regardless of application code.** The core calls `SerialTinyUSB.begin(115200)` and creates the `usbd` task before `setup()` runs, so our `Serial.begin()` returns immediately having done nothing ([CITE(prior-art): Adafruit nRF52 core, `Adafruit_USBD_Device.cpp:262,265` / `Adafruit_USBD_CDC.cpp:95` — `CIT-TINYUSB-CORE`](Citations)). RAK's own BSP defines `-DUSE_TINYUSB` unconditionally with no opt-out, so **RAK's `MAX_SAVE` builds create the same task** ([CITE(prior-art): RAK-nRF52-Arduino `platform.txt:72` — `CIT-RAK-NRF52-CORE`](Citations)). Omitting the call removes no task, no peripheral and no clock; it buys only that the node does not print.
+
+**The lever is VBUS and `detach()`, not `Serial`.** The residual true claim is that the USBD peripheral and its HFXO cost energy — but `NRF_USBD->ENABLE` is set only from the VBUS power-event handler, so **in the field, with no cable, the peripheral is never enabled at all**, whatever was built. With a cable present, `detach()` drops `USBPULLUP` and stops host polling, which step 7 already does.
+
+> **Do not re-derive the removal.** This paragraph asserted RAK's "**MUST NOT** be initialized / background task that never sleeps" mechanism as fact until 2026-08-12. It was acted on in `094d5f5` and reverted the same day in `636e421` after the mechanism was refuted from the core's source: the task blocks on `xQueueReceive(..., portMAX_DELAY)` rather than spinning, and SOF interrupts stay disabled for a CDC-only device. Full reasoning in [ADR-0008](ADR-ADR-0008-Console-in-the-Field-Image); the withdrawn claim and its counter-citations are in the `CIT-RAK-LOWPOWER` content-correction table in [CITATIONS.md](Citations). **Prior art is not authority** — the primary source won, per `.cursor/rules/20-citation-discipline.mdc`. Whether a console-free build saves any measurable current is a magnitude question only, still unmeasured, tracked in issue #47.
+
+Failing one sensor does not skip the other or skip uplink (uplink may be battery-only or weather-only with validity flags).
+
+An uplink is also withheld when the persisted frame counter cannot be kept ahead of the counter actually transmitted — see H3 below. That is a refusal to transmit, not a failure: the alternative is a frame the network discards as a replay while `lmh_send()` reports success, which is indistinguishable from health from every vantage point the node has.
+
+The reserve that makes those withheld writes affordable is finite, and the hold that consumes it need not end. A hold resting on a pack that has stopped answering is lifted only by a valid reading at or above the resume threshold, and the keepalive uplink is the only thing keeping the node reachable in the meantime — so once the reserve is spent, refusing the keepalive too would leave a permanently mute node, and being Class A ([CITE(spec): LoRaWAN L2 1.0.4 §3, Class A — `CIT-LW-LINK`](Citations)) a permanently uncommandable one. **A keepalive the brownout gate itself armed is therefore allowed exactly one counter checkpoint write, gate or no gate.** Never an ordinary uplink, and never a hold backed by a measured low voltage, where staying quiet is the correct answer. The write rate is one per `session::kCounterMargin` keepalives — about monthly at the default cadence — and a supply that collapses mid-write cannot produce a plausible-looking wrong record, because the filesystem commits atomically ([CITE(prior-art): littlefs README, "atomic, even in event of power-loss" — `CIT-LITTLEFS-DESIGN`](Citations)) and the in-RAM ceiling advances only after the write has returned.
+
+## 6. Payload (draft — freeze before soak)
+
+Prefer **RAK Standardized / Cayenne LPP–style** types already decoded by `forest-weather-machines` `rak-wx-station-default.js` so ingest stays unchanged:
+
+| Channel / type | Content |
+|---|---|
+| Wind 158/190 | speed |
+| Wind dir 159/191 | direction |
+| Temp 103 | air |
+| Humidity — ch **4**, type **112** only | RH. Type 104 is a single byte and decodes to key `humidity_4`, which is absent from the formatter's `CHANNEL_NAMES` and is therefore **silently discarded**. See [ADR-0002](ADR-ADR-0002-Payload-Contract-Conflicts). |
+| Pressure 115 | hPa |
+| Cap 184 | SoC |
+| Current 185 | pack I |
+| Voltage 186 | pack V |
+| Temp 103 (batt channel) | pack T if present |
+
+Exact channel IDs must match decoder expectations; verify against live decoder before field.
+
+## 7. Hardening requirements (release-blocking)
+
+| ID | Requirement |
+|---|---|
+| H1 | Hardware WDT; Modbus/BMS hang → reset |
+| H2 | Deep sleep between cycles; Class A radio sleep |
+| H3 | Brownout: no flash thrash; skip TX if V critically low. **One exception, by design:** an authorized keepalive may take a single frame-counter checkpoint write while the gate is engaged — see §5 below. |
+| H4 | Join/TX fail: bounded backoff; survive multi-day no-GW |
+| H5 | Interval + keys path survives power loss |
+| H6 | RK900 absent → no livelock |
+| H7 | BMS silent → no livelock |
+| H8 | Bench soak ≥24 h; field shadow ≥7 d before hike-in trust |
+
+## 8. Explicit non-goals
+
+GNSS, RTC module, Meshtastic field image, RAK13002 (IO breakout; conflicts with RAK5802), fabricating sensor zeros, Class C.
+
+## 9. Verification commands
+
+Every item below has now been observed at least once on hardware — see the §9 table in
+[`EVIDENCE.md`](Evidence) for which commit closed each. **That is first light, not
+hardening.** §7's H1–H8 is the release gate and none of it has closed.
+
+- Compile: PlatformIO env `rak4631` (board id `rak4630`, from the vendored RAK definition
+  in `rakwireless/` — the RAK4631 is not in the PlatformIO board registry)
+- Bench: one successful RK900 frame + one BMS frame + one TTN uplink
+- Downlink: change interval; confirm next cycle timing
+- Fault: unplug RK900; unplug BMS data; assert continued sleep/wake
