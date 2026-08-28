@@ -22,6 +22,7 @@
 - [[ADR-ADR-0006-RK900-Baud-and-Register-Map]]
 - [[ADR-ADR-0007-No-Second-Voltage-Source]]
 - [[ADR-ADR-0008-Console-in-the-Field-Image]]
+- [[ADR-ADR-0009-Address-Exposure-Rotate-Not-Rewrite]]
 - [[Research-RAK9154-Battery-Protocol-Sources]]
 - [[Review-2026-07-30-Downlink-and-Resilience]]
 - [[Review-2026-08-04-Firmware-Adversarial-Review]]

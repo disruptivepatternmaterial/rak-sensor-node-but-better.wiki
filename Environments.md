@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/ENVIRONMENTS.md commit=c9f4c8f7211f2a965247ddbbd85f5c2306ea0377 -->
-> **Generated page — do not edit here.** The source of truth is [`docs/ENVIRONMENTS.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/ENVIRONMENTS.md) in the repo, at commit `c9f4c8f`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/ENVIRONMENTS.md commit=71a50117b186ff9f4a84aa65c5513291890dafe0 -->
+> **Generated page — do not edit here.** The source of truth is [`docs/ENVIRONMENTS.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/ENVIRONMENTS.md) in the repo, at commit `71a5011`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # Environments
 
@@ -12,7 +12,7 @@ project. Agent-facing version: [`.cursor/rules/10-environments.mdc`](https://git
 Workstation (locked down)                Heliotrope Ridge (build host)
     ~/Documents/Brandt/                      ~/Documents/GitHub/lorawan/
   rak-sensor-node-but-better               rak-sensor-node-but-better
-                                           $RAK_BUILD_HOST (ssh alias: wx3-harness)
+                                           $RAK_BUILD_HOST (you set this)
   author code + docs                       PlatformIO 6.1.19, gh, PyYAML
   git, gh                                  RAK4631 on USB  <-- the only one
   NO PlatformIO                            flash, serial capture, soak
@@ -22,11 +22,32 @@ Workstation (locked down)                Heliotrope Ridge (build host)
                     (the only transport)
 ```
 
-## The build host address — not stable, and not committed
+## The build host address — you set it, and it is never committed
 
-**The address has already changed once, and will change again. Treat every address you
-find written down as expired until a probe says otherwise.**
+**The build host is a laptop.** It is not always on the same network, so its address is
+something you are told, not something you look up. An SSH failure is a fact about where the
+laptop is. It is not evidence of a dead host, and it does not deserve an investigation —
+ask for the address and move on.
 
+<<<<<<< HEAD
+No address is recorded in this repository, because the repository is public.
+`scripts/preflight.sh` fails on any IPv4 literal in a tracked file, so this stays true.
+
+### Setting the address
+
+Three ways, checked in this order, first non-empty wins. **There is no default** — with none
+of them set, every script fails immediately naming `RAK_BUILD_HOST` instead of connecting to
+a guess.
+
+```bash
+BUILD_HOST=ntableman@<address> scripts/remote.sh check   # one command
+export RAK_BUILD_HOST=ntableman@<address>                # this shell
+echo 'ntableman@<address>' > ~/.rak-build-host           # persistent, untracked
+```
+
+`~/.rak-build-host` is the one to use if you are tired of exporting a variable. It lives
+outside the repo, so the address persists across shells without ever being committed.
+=======
 | Period | Address | State |
 |---|---|---|
 | until 2026-08-12 | `wx3-harness` (LAN) | **dead** — now fails `No route to host` |
@@ -37,16 +58,19 @@ address plus the account name in a tracked file is an invitation, and this repo 
 (confirmed `PUBLIC` via `gh repo view`, 2026-08-13). So an old transcript or an old commit
 showing `wx3-harness` is not wrong about history; it is simply stale. Two sessions have
 now been lost to reading it as current and concluding the host was down.
+>>>>>>> 4376608fa8a70eef77648ecf55267c0a9c34bddc
 
 ### Confirm reachability in one command
-
-Do this **before** concluding anything about the host. It is one round trip:
 
 ```bash
 ssh -o ConnectTimeout=8 -o BatchMode=yes "$RAK_BUILD_HOST" 'zsh -l -c "hostname"'
 # → Heliotrope-Ridge
 ```
 
+<<<<<<< HEAD
+`BatchMode=yes` is deliberate: key auth is already set up (see [the SSH key section](#the-workstations-ssh-key-is-authorized-on-the-build-host)),
+so a prompt for a password means the key is not loaded, not that the host is unreachable.
+=======
 `BatchMode=yes` is deliberate: key auth is already set up (see below), so a prompt for a
 password means the key is not loaded, not that the host is unreachable.
 
@@ -89,12 +113,13 @@ rather than stalling in a TCP timeout that reads as a broken script.
 
 Ask the operator for the current address. Do not guess it, and do not paste it into a
 commit, an issue, a doc, or a comment.
+>>>>>>> 4376608fa8a70eef77648ecf55267c0a9c34bddc
 
 ## Capability matrix
 
 | | Workstation | Heliotrope Ridge |
 |---|---|---|
-| Reach | local | `ssh "$BUILD_HOST"` — **see the address note below** |
+| Reach | local | `ssh "$RAK_BUILD_HOST"` — **you set the address, see above** |
 | PlatformIO | absent | `/opt/homebrew/bin/pio` (6.1.19) |
 | `gh` CLI | present | `/opt/homebrew/bin/gh`, `GITHUB_TOKEN` in `~/.zprofile` |
 | Python | 3.14 (Homebrew) | 3.9 system + Homebrew python3 with PyYAML 6.0.3 |
@@ -145,7 +170,7 @@ authentication method. Before the key was authorized, all of them failed with a 
 that reads like a network fault:
 
 ```console
-ERROR cannot reach build host 'wx3-harness'.
+ERROR cannot reach build host 'ntableman@<address>'.
       (BatchMode is on here, so a host needing a password also lands here;
        load the key into the agent or use an alias with IdentityFile.)
 ```
@@ -157,12 +182,12 @@ than one session hand-rolling `ssh` calls around the tooling instead of using it
 To verify the key still works, or to diagnose the same failure recurring:
 
 ```bash
-ssh -o BatchMode=yes "$BUILD_HOST" 'echo ok'      # must print ok, with no prompt
+ssh -o BatchMode=yes "$RAK_BUILD_HOST" 'echo ok'      # must print ok, with no prompt
 ```
 
 If that prompts or fails, re-append the workstation public key to the build host's
-`~/.ssh/authorized_keys`. Per the section above, **the host address stays out of this
-repository** — pass it as `BUILD_HOST=ntableman@<address>` or via an SSH alias.
+`~/.ssh/authorized_keys`. As above, **the address is never committed** — set it per shell or
+in `~/.rak-build-host`.
 
 ## Git is the only transport
 
@@ -184,20 +209,28 @@ down here so nobody — human or agent — has to work it out again.
 
 | Where | Authenticates as | Push to `disruptivepatternmaterial`? |
 |---|---|---|
-| Workstation git CLI, all three SSH keys, and the keychain credential | `ntableman_sfemu` | **No** — HTTP 403 |
+| Workstation `gh` and the git credential helper | `disruptivepatternmaterial` | **Yes** — re-verified 2026-08-28 |
+| Workstation SSH keys (`ssh -T git@github.com`) | `ntableman_sfemu` | No — HTTP 403 |
 | Your IDE, using its own GitHub sign-in | personal | Yes |
 | Heliotrope Ridge build host | `disruptivepatternmaterial` | Yes |
 
-Verified 2026-07-30: `id_rsa`, `id_ed25519_gh`, and `id_ed25519_particle` all return
-`Hi ntableman_sfemu!` from `ssh -T git@github.com`. Your IDE can push because its GitHub
-sign-in is separate from the git CLI's credentials.
+**Corrected 2026-08-28.** This section previously said flatly that the workstation could not
+push and that `gh` here spoke as the work account. Both are now false: `gh auth status`
+reports `disruptivepatternmaterial` as the active account with `repo` scope, and
+`git push --dry-run origin HEAD:refs/heads/main` resolved `bcf2405..b7f3140` cleanly. The
+`ntableman_sfemu` identity still applies to the **SSH** keys, which is where the original
+2026-07-30 finding came from — `id_rsa`, `id_ed25519_gh`, and `id_ed25519_particle` all
+return `Hi ntableman_sfemu!`. The HTTPS credential helper is a separate path, and it is the
+one git uses for `origin`.
 
 The practical effects:
 
-- **An agent on this machine cannot `git push origin`.** It has to relay through the build
-  host. `scripts/push.sh` does exactly that and is the only thing an agent should use.
-- **`gh` on this machine talks as the work account.** For CI status, run `gh` on the build
-  host.
+- **An agent on this machine can push over HTTPS**, so a build host that is unreachable no
+  longer blocks getting work to GitHub. Confirm with `git push --dry-run` first; it performs
+  the full authentication and transfers nothing.
+- **`scripts/push.sh` is still useful**, but it is a relay for when the credential helper is
+  not cooperating, not the only option. It also guards against pushing during a running soak.
+- **`gh` works here** for issues, CI status, and releases.
 - **You pushing mid-session is normal.** Agents are told to expect unfamiliar commits on
   `origin/main` and just fetch and carry on, rather than treating them as a mystery. Be
   aware the reverse also happens: committing from the IDE can capture an agent's
@@ -217,7 +250,7 @@ scripts/flash.sh              # build + USB flash on the build host (asks to con
 scripts/push.sh               # push to GitHub, relayed via the build host's identity
 ```
 
-Overridable: `BUILD_HOST`, `REMOTE_REPO`, `FWM_REPO`.
+Overridable: `RAK_BUILD_HOST` (or `BUILD_HOST`, checked first), `REMOTE_REPO`, `FWM_REPO`.
 
 ## Reporting results
 
@@ -225,13 +258,16 @@ Every build, flash, or bench result must state **which host** and **which commit
 A result without both is not evidence and does not belong in
 [`EVIDENCE.md`](Evidence).
 
-## Known state (2026-07-30)
+## Known state
 
-- Firmware is in-tree and compiles on the build host for all four stages
-  (`stage1`, `stage2`, `stage3`, `rak4631`). Off-target tests run there too:
-  `pio test -e native`.
-- Nothing has run on hardware. No reading has ever been taken.
-- No RAK4631 on the build host USB yet, so `flash.sh` will correctly refuse until one is
-  plugged in. Bring-up order: [`FIRST_FLASH.md`](First-Flash).
-- Also cloned on the build host and useful as references: `WisBlock-Seismic-Sensor`,
-  `WisBlock-Solar-Env-Sensor`.
+Not recorded here. A date-stamped snapshot in this file went stale and then contradicted the
+record — it still claimed nothing had run on hardware long after two nodes had been flashed
+and joined. Read the sources instead:
+
+- What each build has proven on hardware: [`STATUS.md`](Home) and [`EVIDENCE.md`](Evidence).
+- Bring-up order for a new board: [`FIRST_FLASH.md`](First-Flash).
+
+Environment facts that do belong here: firmware compiles on the build host for all four
+stages (`stage1`, `stage2`, `stage3`, `rak4631`), off-target tests run there with
+`pio test -e native`, and `WisBlock-Seismic-Sensor` and `WisBlock-Solar-Env-Sensor` are
+cloned there as references.
