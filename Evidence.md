@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/EVIDENCE.md commit=d25f823748c2084486abc15636b4e0cab6a72eed -->
-> **Generated page — do not edit here.** The source of truth is [`docs/EVIDENCE.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/EVIDENCE.md) in the repo, at commit `d25f823`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/EVIDENCE.md commit=1afe461082069b9a58d703523047f25c5b4f39e6 -->
+> **Generated page — do not edit here.** The source of truth is [`docs/EVIDENCE.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/EVIDENCE.md) in the repo, at commit `1afe461`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # Evidence ledger
 
@@ -50,9 +50,10 @@ port: 12:35:47, 12:36:11, 12:37:38. The `f_cnt` steps read as fault evidence all
 reset each, and the resets line up with capture attempts, not with transmits.
 
 **Consequence: a counter jump observed while a capture is being started is not evidence of a
-fault.** This is inference from timing correlation, not a measured reset cause; `power.cpp` reads
-`RESETREAS` but only extracts the watchdog bit, so the cause was not logged
-([#102](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/issues/102)).
+fault.** This is inference from timing correlation, not a measured reset cause: `power.cpp` read
+`RESETREAS` and discarded everything but the watchdog bit, so nothing recorded why the node
+reset. **Fixed in `d25f823`** — the boot banner now names the cause, which makes the next
+occurrence a measurement instead of another inference.
 
 ### Observation — the failure ladder behaves as specified with the pack absent
 
