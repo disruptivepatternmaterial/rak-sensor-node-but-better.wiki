@@ -33,3 +33,4 @@
 - [[Review-2026-08-12-RAK-Reference-Benchmark]]
 - [[Review-2026-08-12-Spec-Drift]]
 - [[Review-2026-08-14-Issue-Audit]]
+- [[Review-2026-08-30-Onewire-Pin-Failures]]
