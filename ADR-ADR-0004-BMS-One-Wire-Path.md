@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/decisions/ADR-0004-bms-one-wire-path.md commit=ec61a88b6bbebb24953c4eadaf87c61355d1e3fe -->
-> **Generated page — do not edit here.** The source of truth is [`docs/decisions/ADR-0004-bms-one-wire-path.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/decisions/ADR-0004-bms-one-wire-path.md) in the repo, at commit `ec61a88`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/decisions/ADR-0004-bms-one-wire-path.md commit=8328d687c7f57ccd65e7759c49c94a8147339604 -->
+> **Generated page — do not edit here.** The source of truth is [`docs/decisions/ADR-0004-bms-one-wire-path.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/decisions/ADR-0004-bms-one-wire-path.md) in the repo, at commit `8328d68`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # ADR-0004 — RAK9154 on one-wire; RAK5802 dedicated to the RK900
 
@@ -57,6 +57,13 @@ the protocol, not the MCU-side code.
 
 ## Consequences
 
+- **2026-08-29 pin amendment:** the bus decision is unchanged, but the MCU-side GPIO moves from
+  `WB_IO1` to the base-board `A1` pad (`WB_A1`, nRF P0.31). Isolation under
+  [#96](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/issues/96)
+  found IO1 at ~3.86 Ω to ground on all available cores while A1 measured ~45 kΩ; the empty
+  baseboard was open and removing the harness/RAK5802 changed nothing. IO2 is unavailable
+  because it controls the RAK5802's `3V3_S` rail. The protocol, connector pins 3+5 bridge, and
+  separate-bus rationale remain exactly as decided here.
 - Stage 1 (RK900) gets simpler: fixed 4800, no bus arbitration, no baud switching.
 - Stage 3 (battery) needs a half-duplex one-wire implementation on a second UART rather
   than a second Modbus address. References: `beegee-tokyo/RAK-OneWireSerial`

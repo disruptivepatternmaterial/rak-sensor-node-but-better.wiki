@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/FIRMWARE_SPEC.md commit=6f94b8635a8b048fb70a0b55ac78cde94362b933 -->
-> **Generated page — do not edit here.** The source of truth is [`docs/FIRMWARE_SPEC.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/FIRMWARE_SPEC.md) in the repo, at commit `6f94b86`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/FIRMWARE_SPEC.md commit=8328d687c7f57ccd65e7759c49c94a8147339604 -->
+> **Generated page — do not edit here.** The source of truth is [`docs/FIRMWARE_SPEC.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/FIRMWARE_SPEC.md) in the repo, at commit `8328d68`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # Firmware spec — WisBlock RK900 + RAK9154 node
 
@@ -68,9 +68,12 @@ counter resets as soon as any field is read. Implemented in `src/main.cpp`
 
 ### 2.2 RAK9154 (battery) — implemented path
 
-**Implemented: 5-pin Sensor Hub Load one-wire** (TXD+RXD bridged, 9600 half-duplex, IPSO TLV),
-chosen in [ADR-0004](ADR-ADR-0004-BMS-One-Wire-Path) and working on hardware since
-2026-08-05. This is the socket to go to when battery reads fail.
+**Implemented: 5-pin Sensor Hub Load one-wire** (TXD+RXD bridged to base-board `A1` /
+`WB_A1`, 9600 half-duplex, IPSO TLV), chosen in
+[ADR-0004](ADR-ADR-0004-BMS-One-Wire-Path) and working on the original IO1 path since
+2026-08-05. A1 replaces damaged IO1 pins under [#96](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/issues/96)
+and remains hardware-unverified until that issue closes. This is the socket to go to when
+battery reads fail.
 [CITE(prior-art): Meshtastic `RAK9154Sensor`, `beegee-tokyo/RAK-OneWireSerial`, `forest-weather-machines/rak-4-5-wire/firmware/nanoc6-onewire-poll`](Citations)
 [CITE(bench): pack latches pid `0x01` and reports 12.23 V / 98 % / 23.0 °C, `1a203d3`](Evidence)
 
