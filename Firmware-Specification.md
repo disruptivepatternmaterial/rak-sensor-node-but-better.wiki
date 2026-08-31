@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/FIRMWARE_SPEC.md commit=dd179cfd676148ab340c6c3a370bb6bb098d4e2c -->
-> **Generated page — do not edit here.** The source of truth is [`docs/FIRMWARE_SPEC.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/FIRMWARE_SPEC.md) in the repo, at commit `dd179cf`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/FIRMWARE_SPEC.md commit=27ecd979063e9184a0cbf5d666f948bbd287289a -->
+> **Generated page — do not edit here.** The source of truth is [`docs/FIRMWARE_SPEC.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/FIRMWARE_SPEC.md) in the repo, at commit `27ecd97`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # Firmware spec — WisBlock RK900 + RAK9154 node
 
@@ -238,7 +238,7 @@ An uplink is also withheld when the persisted frame counter cannot be kept ahead
 
 The reserve that makes those withheld writes affordable is finite, and the hold that consumes it need not end. A hold resting on a pack that has stopped answering is lifted only by a valid reading at or above the resume threshold, and the keepalive uplink is the only thing keeping the node reachable in the meantime — so once the reserve is spent, refusing the keepalive too would leave a permanently mute node, and being Class A ([CITE(spec): LoRaWAN L2 1.0.4 §3, Class A — `CIT-LW-LINK`](Citations)) a permanently uncommandable one. **A keepalive the brownout gate itself armed is therefore allowed exactly one counter checkpoint write, gate or no gate.** Never an ordinary uplink, and never a hold backed by a measured low voltage, where staying quiet is the correct answer. The write rate is one per `session::kCounterMargin` keepalives — about monthly at the default cadence — and a supply that collapses mid-write cannot produce a plausible-looking wrong record, because the filesystem commits atomically ([CITE(prior-art): littlefs README, "atomic, even in event of power-loss" — `CIT-LITTLEFS-DESIGN`](Citations)) and the in-RAM ceiling advances only after the write has returned.
 
-## 6. Payload (draft — freeze before soak)
+## 6. Payload (FROZEN 2026-08-30 — #13, see `payload/schema.yaml` header)
 
 Prefer **RAK Standardized / Cayenne LPP–style** types already decoded by `forest-weather-machines` `rak-wx-station-default.js` so ingest stays unchanged:
 
