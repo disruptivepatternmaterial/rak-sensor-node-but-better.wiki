@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/reviews/2026-08-12_rak_reference_benchmark.md commit=636e4217c39d5ba55ec9f77bf5903c0338789fd6 -->
-> **Generated page — do not edit here.** The source of truth is [`docs/reviews/2026-08-12_rak_reference_benchmark.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/reviews/2026-08-12_rak_reference_benchmark.md) in the repo, at commit `636e421`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/reviews/2026-08-12_rak_reference_benchmark.md commit=dd179cfd676148ab340c6c3a370bb6bb098d4e2c -->
+> **Generated page — do not edit here.** The source of truth is [`docs/reviews/2026-08-12_rak_reference_benchmark.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/reviews/2026-08-12_rak_reference_benchmark.md) in the repo, at commit `dd179cf`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # Benchmark against RAKwireless reference implementations — 2026-08-12
 
@@ -116,8 +116,7 @@ Ranked by consequence:
    **and reverted the same day** once the mechanism was read in the core's source rather than
    taken from RAK's narrative.
 
-   Why it is withdrawn, in one line each — full derivation with line numbers in
-   [`2026-08-12_console_sleep_question.md`](Review-2026-08-12-Console-Sleep-Question), decision in
+   Why it is withdrawn, in one line each — decision and full reasoning in
    [ADR-0008](ADR-ADR-0008-Console-in-the-Field-Image):
 
    - `Adafruit_USBD_Device::begin()` calls `SerialTinyUSB.begin(115200)` itself

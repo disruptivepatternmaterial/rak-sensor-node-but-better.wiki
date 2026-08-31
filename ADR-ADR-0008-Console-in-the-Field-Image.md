@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/decisions/ADR-0008-console-in-the-field-image.md commit=c63667bacac4853f8b4711dae9c8c0c881fba9ec -->
-> **Generated page — do not edit here.** The source of truth is [`docs/decisions/ADR-0008-console-in-the-field-image.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/decisions/ADR-0008-console-in-the-field-image.md) in the repo, at commit `c63667b`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/decisions/ADR-0008-console-in-the-field-image.md commit=dd179cfd676148ab340c6c3a370bb6bb098d4e2c -->
+> **Generated page — do not edit here.** The source of truth is [`docs/decisions/ADR-0008-console-in-the-field-image.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/decisions/ADR-0008-console-in-the-field-image.md) in the repo, at commit `dd179cf`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # ADR-0008 — The console stays in the field image
 
@@ -31,9 +31,10 @@ predicted saving was stated as milliamps against a budget in microamps.
 
 The change was made on cited authority and never measured. Issue #56 was opened to meter it,
 and while writing that issue the premise was doubted, because the Adafruit core appeared to
-initialize USB before `setup()` regardless of the sketch. That doubt was then settled by
-reading the sources rather than the narrative:
-[`docs/reviews/2026-08-12_console_sleep_question.md`](Review-2026-08-12-Console-Sleep-Question).
+initialize USB before `setup()` regardless of the sketch. That doubt was then settled by reading
+the Adafruit core's sources rather than the narrative, and the finding is recorded in the Decision
+and Consequences below — this ADR is the durable record, and the working review it came from has
+been deleted.
 
 ## Decision
 

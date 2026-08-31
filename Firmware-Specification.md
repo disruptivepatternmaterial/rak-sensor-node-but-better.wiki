@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/FIRMWARE_SPEC.md commit=8328d687c7f57ccd65e7759c49c94a8147339604 -->
-> **Generated page — do not edit here.** The source of truth is [`docs/FIRMWARE_SPEC.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/FIRMWARE_SPEC.md) in the repo, at commit `8328d68`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/FIRMWARE_SPEC.md commit=dd179cfd676148ab340c6c3a370bb6bb098d4e2c -->
+> **Generated page — do not edit here.** The source of truth is [`docs/FIRMWARE_SPEC.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/FIRMWARE_SPEC.md) in the repo, at commit `dd179cf`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # Firmware spec — WisBlock RK900 + RAK9154 node
 
@@ -8,7 +8,7 @@
 Cross-links (sibling repos on this machine / org):
 
 - Hardware: [`HARDWARE.md`](Hardware)
-- Plan: [`../plans/P0_HARDENED_NODE.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/plans/P0_HARDENED_NODE.md)
+- Decisions: [`decisions/`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/decisions)
 - Libraries / examples: [`LIBRARIES.md`](Libraries)
 - Field RAK2560 settings + Modbus maps: `forest-weather-machines/LoRaWAN/docs/RAK2560_weather_station_settings.md`
 - RAK9154 bench reverse-engineering: `forest-weather-machines/rak-4-5-wire/`
