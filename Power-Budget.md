@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/POWER_BUDGET.md commit=85e8e32804a4e82d92654d51a63e88afa940cd57 -->
-> **Generated page — do not edit here.** The source of truth is [`docs/POWER_BUDGET.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/POWER_BUDGET.md) in the repo, at commit `85e8e32`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/POWER_BUDGET.md commit=8aae91eead9b86609de2f94d21b28a2ed2f5a8cd -->
+> **Generated page — do not edit here.** The source of truth is [`docs/POWER_BUDGET.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/POWER_BUDGET.md) in the repo, at commit `8aae91e`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # Power budget
 
@@ -15,6 +15,7 @@ unmeasured" without checking this list is wrong and wastes the operator's time. 
 | Station overnight draw (node + RK900 + muon + buck, from the pack) | **−0.05 A, 89 → 85 % SoC over 4 h** | field telemetry 2026-08-30, `puma-concolor-001` |
 | Pack charging sign | **+0.01 A in daylight** — confirms positive = charging | same field window |
 | Pack telemetry resolution | **10 mA/LSB** — cannot resolve sleep-scale questions | 2026-08-12, `4510763` |
+| RK900-09 draw | **0.4 W** (~33 mA at 12 V), continuously powered — not duty-cycled | operator bench measurement, recorded 2026-08-30; exact date/instrument unrecorded |
 
 The **one** open number is the sleep-state current at the ~1 mA-and-below scale, where both
 instruments used so far bottom out ([#8](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/issues/8)).

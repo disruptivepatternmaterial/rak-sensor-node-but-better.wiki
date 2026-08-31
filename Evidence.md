@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/EVIDENCE.md commit=4755094559ae958ed423827780f3437af4d24fd6 -->
-> **Generated page — do not edit here.** The source of truth is [`docs/EVIDENCE.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/EVIDENCE.md) in the repo, at commit `4755094`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/EVIDENCE.md commit=8aae91eead9b86609de2f94d21b28a2ed2f5a8cd -->
+> **Generated page — do not edit here.** The source of truth is [`docs/EVIDENCE.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/EVIDENCE.md) in the repo, at commit `8aae91e`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # Evidence ledger
 
@@ -56,6 +56,32 @@ superseding the seven in the 2026-08-30 entries below. No instrument reading —
 their own dead pads is the measurement.
 CITE(policy): [`.cursor/rules/05-never-instruct-an-unmeasured-connection.mdc`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/.cursor/rules/05-never-instruct-an-unmeasured-connection.mdc)
 — the rule this count is the justification for.
+
+## 2026-08-30 (seventh) — RK900-09 draw: 0.4 W, operator measurement, closing the station attribution
+
+**Source: the operator, in session, 2026-08-30.** The RK900-09 weather head draws **0.4 W**
+(~33 mA at the pack's ~12 V). Measured on the bench by the operator; the exact date,
+instrument, and measurement point were not recorded at the time — this entry exists so the
+figure stops living only in the operator's head. It had been measured "several times" and
+asked for again by agents at least three times, because no session ever wrote it down.
+
+Against the measured station total from the field window below (−0.05 A at ~12 V ≈ 0.6 W),
+the attribution falls out by subtraction:
+
+| Load | Share |
+|---|---|
+| RK900-09, continuously powered from `P+` (never duty-cycled — see `HARDWARE.md`) | **0.4 W ≈ two-thirds** |
+| Everything else: buck quiescent + this node's average + muon-001's duty-cycled average | ~0.2 W |
+
+**Consequence:** interval widening on the node or the muon can only ever touch the ~0.2 W
+remainder. The single biggest power lever the station has is duty-cycling the RK900's 12 V
+feed, which is a hardware change (load switch) plus firmware sequencing — operator's call,
+tracked under [#113](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/issues/113).
+
+CITE(bench): operator-stated measurement, recorded here 2026-08-30. Instrument and setup
+unrecorded; treat the third significant figure as unknown.
+CITE(bench): 2026-08-30 field telemetry window below (f_cnt 3644–3660) — the −0.05 A /
+89 → 85 % station total this figure is attributed against.
 
 ## 2026-08-30 (sixth) — node 002's silent core takes the field image over SWD and RUNS it
 
