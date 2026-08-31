@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/HARDWARE.md commit=4755094559ae958ed423827780f3437af4d24fd6 -->
-> **Generated page — do not edit here.** The source of truth is [`docs/HARDWARE.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/HARDWARE.md) in the repo, at commit `4755094`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/HARDWARE.md commit=5145b1043e6599aa109cd5a626f53e415fb38c81 -->
+> **Generated page — do not edit here.** The source of truth is [`docs/HARDWARE.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/HARDWARE.md) in the repo, at commit `5145b10`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # Hardware — WisBlock RK900 + RAK9154 node
 
@@ -837,7 +837,7 @@ Driving one-wire traffic there would switch the RS-485 transceiver rail at 9600 
 |---|---|
 | RS-485 A | RAK5802 `A/RX` |
 | RS-485 B | RAK5802 `B/TX` |
-| 12 V + | pack `P+` |
+| 12 V + | pack `P+` — **as deployed.** The duty-cycle switch ([CIT-POLOLU-5426](Citations), on order 2026-08-31) goes in this run only, high-side, when #113 lands |
 | Negative | pack `P−` |
 
 1. `P+` feeds **two** loads, not one: the buck's VIN+ (→ WisBlock 5 V, entering the board
