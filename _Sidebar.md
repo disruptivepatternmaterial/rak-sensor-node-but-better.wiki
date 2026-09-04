@@ -3,6 +3,7 @@
 - [[Home]]
 
 - [[Firmware-Specification]]
+- [[Build]]
 - [[Citations]]
 - [[Deploy]]
 - [[Downlink-Matrix]]
@@ -23,6 +24,7 @@
 - [[ADR-ADR-0007-No-Second-Voltage-Source]]
 - [[ADR-ADR-0008-Console-in-the-Field-Image]]
 - [[ADR-ADR-0009-Address-Exposure-Rotate-Not-Rewrite]]
+- [[ADR-ADR-0010-Rak19007-Vdd-Source-Conflict]]
 - [[Research-RAK9154-Battery-Protocol-Sources]]
 - [[Review-2026-08-04-Firmware-Adversarial-Review]]
 - [[Review-2026-08-12-Cruft-Plan]]
