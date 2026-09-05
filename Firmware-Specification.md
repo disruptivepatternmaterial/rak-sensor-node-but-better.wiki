@@ -1,5 +1,5 @@
-<!-- wiki-sync: source=docs/FIRMWARE_SPEC.md commit=27ecd979063e9184a0cbf5d666f948bbd287289a -->
-> **Generated page — do not edit here.** The source of truth is [`docs/FIRMWARE_SPEC.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/FIRMWARE_SPEC.md) in the repo, at commit `27ecd97`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
+<!-- wiki-sync: source=docs/FIRMWARE_SPEC.md commit=0ad5acc1c23f4039f27cea1ffb7706f8953d9d68 -->
+> **Generated page — do not edit here.** The source of truth is [`docs/FIRMWARE_SPEC.md`](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/blob/main/docs/FIRMWARE_SPEC.md) in the repo, at commit `0ad5acc`. Edits made in the wiki are overwritten by the next publish, and a wiki page cannot be reviewed in the same diff as the code it describes.
 
 # Firmware spec — WisBlock RK900 + RAK9154 node
 
@@ -106,6 +106,14 @@ probe is not treated as silence. Both thresholds are chosen engineering margins 
 observation, not specified values.
 [CITE(bench): one transient probe miss in 20 live cycles, `65f8615`](Evidence)
 [CITE(policy): never let the pack reach a state it cannot recover from by itself](Power-Budget)
+
+**🚧 NOT YET DEPLOYED — provisioned-pack retry correction:** after the first `0x01` probe misses,
+the bounded recovery sequence must still try both possible addresses once. With no remembered
+latch that sequence is `0xFF`, then `0x01`; the second `0x01` is not suppressed merely because
+the first one missed before the recovery window. `src/sensors/battery_query_schedule.h` implements
+this correction under [#108](https://github.com/disruptivepatternmaterial/rak-sensor-node-but-better/issues/108).
+[CITE(bench): the retry-bearing SDA revision `7ad5daa` produced live pack readings](Evidence)
+[CITE(spec): H7 requires BMS silence not to become a terminal state](Firmware-Specification#7-hardening-requirements-release-blocking)
 
 **Power:** P+/P− from 4-pin or 5-pin → **12 V→5 V buck** → WisBlock 5 V. Never feed P+ to `BAT`.
 
